@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur du compteur Trivector et de la facture — tarif M, moyenne puissance</title>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1d1d1f; background: #f6f7f9; }
+  main { max-width: 1200px; margin: 0 auto; padding: 18px; }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .grid > div { min-width: 0; }
+  .dial { flex: 1; min-width: 0; } .dial canvas { max-width: 100%; height: auto; }
+  .drum, .ctl { flex-wrap: wrap; } .ctl { display: flex; align-items: center; gap: 8px 0; }
+  .pen { margin-top: 12px; padding: 10px 12px; border: 2px solid #b3261e; background: #fdecea; color: #b3261e; border-radius: 6px; font-size: 16px; }
+  .pen b { font-size: 17px; }
+  .fb { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+  .fb button { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 6px; border: 1px solid #1f4e8c; background: #fff; color: #1f4e8c; cursor: pointer; }
+  .fb button.on { background: #1f4e8c; color: #fff; } .fb button.own { border-color: #c8640a; color: #c8640a; } .fb button.own.on { background: #c8640a; color: #fff; }
+  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 980px) { .grid2 { grid-template-columns: 1fr; gap: 10px; } }
+  .grid2 > div { min-width: 0; }
+  h2 { font-size: 18px; margin: 0 0 4px; color: #1f4e8c; }
+  .intro { font-size: 14px; margin: 0 0 8px; color: #3c4043; }
+  .fin { display: grid; grid-template-columns: auto auto; gap: 8px 18px; justify-content: start; align-items: center; }
+  .fin label { font-size: 15px; white-space: nowrap; } .fin input { font: inherit; font-size: 15px; width: 110px; padding: 5px; margin-left: 6px; }
+  .fin select { font: inherit; font-size: 14px; padding: 4px; margin-left: 6px; } .fin .chk input { width: auto; margin: 0 6px 0 0; }
+  @media (max-width: 560px) { .fin { grid-template-columns: 1fr; } .fin label { white-space: normal; } }
+  .plant { font-size: 12.5px; color: #555; margin-top: 8px; line-height: 1.35; }
+  section.choose { border-top: 4px solid #1f4e8c; }
+  section.does ol { font-size: 14px; padding-left: 22px; margin: 0; color: #3c4043; } section.does li { margin-bottom: 6px; }
+  section.does h2 { font-size: 16px; }
+  section.does .grid2 { grid-template-columns: 1.6fr 1fr; } @media (max-width: 980px) { section.does .grid2 { grid-template-columns: 1fr; } }
+  h3#t_inv { font-size: 16px; margin: 14px 0 4px; }
+  .fsrc { font-size: 13.5px; color: #5f6368; font-style: italic; margin-bottom: 10px; }
+  .ferr { color: #b3261e; font-weight: bold; }
+  .pen.ok { border-color: #1e7b34; background: #e8f5e9; color: #1e7b34; }
+  h1 { font-size: 21px; margin: 0 0 2px; }
+  .sub { color: #5f6368; font-style: italic; margin-bottom: 8px; }
+  .scope { background: #fff8e1; border-left: 4px solid #1f4e8c; padding: 8px 12px; margin-bottom: 14px; font-size: 15px; }
+  section { background: #fff; border: 1px solid #d9dce1; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .face { background: #2b2f36; border-radius: 14px; padding: 12px; }
+  .dials { display: flex; justify-content: space-around; background: #eef0f2; border-radius: 8px; padding: 8px; }
+  .dial { text-align: center; font-size: 15px; font-weight: bold; }
+  .ctl { margin: 12px 0 4px; }
+  .curves { margin-top: 0; border: 1px solid #c9d3e0; border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .chead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; font-size: 15px; }
+  .chead select { font: inherit; font-size: 14px; padding: 4px; }
+  .cleg { font-size: 14px; margin: 6px 0 4px; } .cleg span { margin-right: 16px; font-weight: bold; }
+  .cleg .S { color: #1e7b34; } .cleg .P { color: #1f5fbf; } .cleg .Q { color: #c8640a; }
+  #gC { width: 100%; height: auto; display: block; } .cnote { font-size: 12.5px; color: #555; margin-top: 4px; }
+  .ctl button { font: inherit; font-size: 16px; padding: 8px 18px; margin-right: 8px; border-radius: 6px; border: 1px solid #1f4e8c; cursor: pointer; }
+  #b_run { background: #1f4e8c; color: #fff; } #b_reset { background: #fff; color: #1f4e8c; }
+  .ctl select { font: inherit; font-size: 15px; padding: 6px; }
+  .drum { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; color: #fff; font-size: 14px; font-weight: bold; }
+  .wheels { display: flex; background: #111; padding: 4px; border-radius: 4px; border: 2px solid #888; }
+  .wheel { width: 24px; height: 34px; overflow: hidden; background: linear-gradient(#ddd, #fff 30%, #fff 70%, #ccc); margin: 0 1px; border-radius: 2px; position: relative; }
+  .wheel.last { background: linear-gradient(#e8c4c0, #fff 30%, #fff 70%, #e0b8b4); }
+  .strip { position: absolute; left: 0; width: 100%; }
+  .strip div { height: 34px; line-height: 34px; text-align: center; font: bold 22px 'Courier New', monospace; color: #111; }
+  .clock { font-size: 18px; font-weight: bold; margin: 4px 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  td { padding: 7px 8px; border-bottom: 1px solid #eceef1; }
+  td.num { text-align: right; white-space: nowrap; }
+  ul { font-size: 14px; color: #3c4043; padding-left: 20px; margin: 0; } ul li { margin-bottom: 4px; }
+  ol { font-size: 13px; padding-left: 22px; } ol a { word-break: break-all; }
+  footer { font-size: 13px; color: #5f6368; }
+  .S { color: #1e7b34; } .P { color: #1f5fbf; } .Q { color: #c8640a; } .R { color: #b3261e; }
+  @media (max-width: 480px) { .wheel { width: 20px; } .strip div { font-size: 18px; } .drum { gap: 6px; } }   /* téléphone : les 10 roues et « kWh » sur une ligne */
+  @media (max-width: 370px) { .wheel { width: 17px; margin: 0; } .strip div { font-size: 16px; } }
+  @media (max-width: 560px) { .dials { flex-wrap: wrap; justify-content: center; } .dial { flex: 0 0 47%; min-width: 140px; } }   /* téléphone : cadrans lisibles, sur deux rangées */
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t_title"></h1>
+  <div class="sub" id="t_sub"></div>
+  <div class="scope" id="t_scope"></div>
+  <section class="choose">
+    <div class="grid2"><div>
+      <h2 id="t_f"></h2><p id="t_fintro" class="intro"></p>
+      <div class="fb" id="fb"></div>
+      <div class="fsrc" id="fsrc"></div>
+      <div class="fin"><label><span id="l0"></span><input id="iS" type="text" inputmode="decimal" autocomplete="off"></label><label><span id="l1"></span><input id="iP" type="text" inputmode="decimal" autocomplete="off"></label><label><span id="l3"></span><select id="iH"></select></label><label class="chk"><input id="iW" type="checkbox"><span id="l4"></span></label></div>
+    </div><div>
+      <table id="ftab"></table>
+      <div id="plant" class="plant"></div>
+      <div id="fpen" class="pen" style="display:none"></div>
+    </div></div>
+  </section>
+  <section class="meter">
+    <div class="grid"><div>
+      <div class="face"><div class="dials">
+        <div class="dial"><div class="S">S (kVA)</div><canvas id="gS" width="180" height="176" role="img" aria-label="Cadran S en kVA : aiguille de la période en cours et boulette du maximum du mois"></canvas></div>
+        <div class="dial"><div class="P">P (kW)</div><canvas id="gP" width="180" height="176" role="img" aria-label="Cadran P en kW : aiguille de la période en cours et boulette du maximum du mois"></canvas></div>
+        <div class="dial"><div class="Q">Q (kvar)</div><canvas id="gQ" width="180" height="176" role="img" aria-label="Cadran Q en kvar : aiguille de la période en cours et boulette du maximum du mois"></canvas></div>
+      </div>
+        <div class="drum"><span id="t_reg"></span><div class="wheels" id="wheels"></div><span>kWh</span></div>
+      </div>
+      <div class="ctl"><button id="b_run"></button><button id="b_reset"></button>
+        <label><span id="t_speed"></span> <select id="s_speed"></select></label></div>
+      <div class="clock" id="clock"></div>
+      <table id="tab"></table>
+      <div id="pen" class="pen" style="display:none"></div>
+    </div><div>
+      <div class="curves"><div class="chead"><b id="c_title"></b><label><span id="c_winl"></span> <select id="s_win"></select></label></div>
+        <div class="cleg"><span class="S">━ S (kVA)</span><span class="P">━ P (kW)</span><span class="Q">━ Q (kvar)</span></div>
+        <canvas id="gC" width="560" height="252" role="img" aria-label="Courbes de S, P et Q : puissance moyenne de chaque période de 15 minutes"></canvas><div class="cnote" id="c_note"></div></div>
+      <h3 id="t_inv"></h3>
+      <table id="inv"></table>
+    </div></div>
+  </section>
+  <section class="does"><div class="grid2"><div><h2 id="t_does"></h2><ol id="does"></ol></div><div><h2 id="t_dont"></h2><ol id="dont"></ol></div></div></section>
+  <section><b id="t_refs"></b><ol id="refs"></ol></section>
+  <footer id="foot"></footer>
+</main>
+<script>
+const LANG = "fr";
+const T = {
+  fr: {
+    title: "Simulateur du compteur Trivector et de la facture — tarif M, moyenne puissance",
+    sub: "Du calcul au chantier — Cours 2 : Un mauvais facteur de puissance se paie. Mode d'emploi : cours 2, chapitre 4.",
+    run: "Démarrer", pause: "Pause", reset: "Relève (remise à zéro)",
+    speed: "Vitesse :", speeds: ["Temps réel (1 s = 1 s)", "1 s = 1 min", "1 s = 1 heure", "1 s = 12 heures", "Très vite (1 s = 1 jour)"],
+    day: "Jour", days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+    fT: "Calculer une facture (tarif M)",
+    fIntro: "Choisissez un exemple du cours, ou « Votre usine » pour entrer vos deux lectures : S max (kVA) et P max (kW).",
+    fBtn: ["Exemple 1.1", "Exercice 1.B", "Exercice 1.C", "Exemple 2.2", "Exercice 2.C", "Exemple 4.1", "Exercice 4.A", "Votre usine"],
+    fSrc: ["Exemple 1.1 : usine de 400 kW à cos ϕ = 0,70 (S = 571,4 kVA). Pour le cas à cos ϕ = 0,90, utilisez « Votre usine » avec 444,4 kVA et 400 kW.", "Exercice 1.B : usine de 250 kW à cos ϕ = 0,80 (S = 312,5 kVA).", "Exercice 1.C : pointes de 500 kW et 540 kVA.", "Exemple 2.2 : pointes de 420 kW et 560 kVA.", "Exercice 2.C : pointes de 300 kW et 360 kVA.", "Exemple 4.1 : l'usine que le simulateur montre à l'ouverture, lectures de la fin du mois.", "Exercice 4.A : lectures de la relève d'une usine de 1 000 kVA.", "Votre usine : entrez les lectures de votre compteur."],
+    fIn: ["S max (kVA)", "P max (kW)"],
+    fRows: ["PF de facturation = P max / S max", "90 % de S max = 0,90 × S max", "Puissance à facturer = la plus grande valeur entre P max et 90 % de S max", "Prime de puissance = puissance à facturer × 18,242 $/kW"],
+    fErr: "P max ne peut pas dépasser S max : vérifiez les deux lectures.",
+    fNum: "Entrez des nombres seulement, par exemple 1000, 1 000 ou 571,4.",
+    fMin: "Le simulateur refuse une puissance à facturer de moins de 50 kW : c'est une limite du simulateur. Le tarif M s'applique à une usine qui a atteint au moins 50 kW au cours d'un des 12 derniers mois [1, art. 4.1].",
+    fZero: "Entrez des valeurs plus grandes que zéro.",
+    fBig: "Le simulateur refuse une puissance à facturer de 5 000 kW ou plus, pour ne jamais simuler une usine de grande puissance.",
+    fH: "Horaire de production :", fHo: ["1 quart (7 h à 17 h)", "2 quarts (7 h à 23 h)", "3 quarts (24 h sur 24)"], fW: "Production aussi le samedi et le dimanche",
+    cT: "Courbes des puissances moyennes de chaque période de 15 minutes", cWin: "Afficher :",
+    cWo: ["Automatique (selon la vitesse)", "La journée en cours", "La semaine en cours", "Le mois entier"],
+    cNote: "Chaque palier est la puissance moyenne d'une période de 15 minutes.",
+    cH: "h", cD: "jour",
+    plantH: ["1 quart, de 7 h à 17 h", "2 quarts, de 7 h à 23 h", "3 quarts, 24 h sur 24"],
+    meals: ["12 h", "12 h et 20 h", "12 h, 20 h et 4 h"],
+    plant: (s, pf, v, h, w, m) => `Usine simulée : ${s} kVA, cos ϕ de production = ${pf} ; ${h}, ${w ? "7 jours sur 7" : "du lundi au vendredi"} ; cadrans de 0 à ${v}.`,
+    scope: "Pour une usine au tarif M dont la puissance à facturer est d'au moins 50 kW et de moins de 5 000 kW. Sous un PF de facturation de 0,90, l'usine paie une pénalité.",
+    end: "Fin du mois : lire les boulettes",
+    pen: (a, b, pf, m) => `<b>Pénalité due au facteur de puissance = (puissance à facturer − P max) × 18,242 $/kW → (${a} − ${b}) × 18,242 = ${m}</b><br>Cause : PF de facturation ${pf}, sous le seuil de 0,90 du tarif M. Cette pénalité est déjà comprise dans la prime de puissance de la facture.`,
+    penNone: (pf) => `<b>Aucune pénalité</b> : le PF de facturation (${pf}) atteint le seuil de 0,90 du tarif M.`,
+    invT: "Facture du mois, tarif M (prime de puissance et énergie seulement) [1]", invRun: " — en cours, complète à la fin du mois",
+    inv: ["90 % de S max = 0,90 × S max", "Puissance à facturer = la plus grande valeur entre P max et 90 % de S max", "Prime de puissance = puissance à facturer × 18,242 $/kW", "Énergie = 210 000 premiers kWh × 6,292 ¢ + reste × 4,666 ¢", "Total des deux composantes"],
+    reg: "Registre kWh (compteur à tambour)",
+    rows: ["S max (boulette S)", "P max (boulette P)", "PF de facturation = P max / S max", "Énergie du mois (registre kWh, lecture actuelle − lecture du début du mois)"],
+    doesT: "Ce que fait le simulateur", dontT: "Ce qu'il ne fait pas",
+    does: [
+      "Il calcule tout de suite le PF de facturation, la puissance à facturer et la prime de puissance à partir de S max et de P max [1].",
+      "Il simule le compteur pendant un mois de 30 jours, soit 2 880 périodes de 15 minutes.",
+      "Il facture avec les deux valeurs maximales indiquées par les deux boulettes du compteur.",
+      "Il calcule comme dans une vraie usine ; l'énergie est celle de l'usine modèle, selon l'horaire choisi.",
+      "Il trace les courbes de S, P et Q.",
+      "À la fin du mois, il donne la facture et la pénalité due au facteur de puissance : en rouge, ou en vert s'il n'y en a pas.",
+      "Après une correction du facteur de puissance, il suffit d'entrer les nouvelles lectures S max et P max pour obtenir la nouvelle facture."
+    ],
+    dont: [
+      "Il ne simule pas les démarrages de moteurs : ils disparaissent dans la moyenne de 15 minutes.",
+      "Sa facture ne tient compte ni de la puissance à facturer minimale de l'hiver (65 %, art. 4.4), ni de la facture minimale, ni des taxes [1].",
+      "Il ne remplace pas la facture du distributeur."
+    ],
+    refsT: "Référence",
+    refs: [
+      ["Hydro-Québec. Tarifs d'électricité en vigueur le 1er avril 2026 : art. 1.1, p. 7 (moyenne puissance : puissance à facturer minimale inférieure à 5 000 kW ; puissance maximale appelée : la plus élevée entre les kW et 90 % des kVA, sur des périodes d'intégration de 15 minutes) ; art. 4.1, p. 43 (tarif M : puissance maximale appelée d'au moins 50 kW) ; art. 4.2, p. 43 (prime de puissance de 18,242 $/kW ; énergie à 6,292 ¢/kWh pour les 210 000 premiers kWh et 4,666 ¢/kWh pour le reste) ; art. 4.4 (puissance à facturer minimale de 65 % en hiver).", "https://www.hydroquebec.com/data/documents-donnees/pdf/tarifs-electricite.pdf"]
+    ],
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retraité), M.Sc. (INRS Énergie) — Tous droits réservés. Reproduction interdite sans autorisation écrite de l'auteur.<br>Toronto, 18 décembre 2026"
+  }
+};
+const L = T[LANG], LOC = LANG === "fr" ? "fr-CA" : "en-CA";
+const fmt = (v, d = 0) => v.toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = id => document.getElementById(id);
+
+/* the plant: one value per 15-minute period, 30 days */
+// arrondi au cent, à la moitié supérieure, sans l'erreur des nombres binaires (0,9 × 5 392,15 = 4 852,934999… → 4 852,94)
+const R2c = v => Math.round(+(v * 100).toFixed(6)) / 100;
+const NB = 30 * 96;
+let KVA = 250, PFD = 0.78, VMAX = 300;   // usine simulée : pointe en kVA, cos ϕ de jour, pleine échelle des cadrans
+let SHIFT = 1, WEEKEND = false;   // horaire de production : 1, 2 ou 3 quarts ; production la fin de semaine ou non
+const work = b => { const d = Math.floor(b / 96) % 7, h = (b % 96) / 4;
+  if (!WEEKEND && d >= 5) return false;
+  return SHIFT === 3 ? true : SHIFT === 2 ? h >= 7 && h < 23 : h >= 7 && h < 17; };
+// repas de 30 minutes : 12 h (1er quart), 20 h (2e quart), 4 h (3e quart)
+const meal = h => (h >= 12 && h < 12.5) || (SHIFT >= 2 && h >= 20 && h < 20.5) || (SHIFT === 3 && h >= 4 && h < 4.5);
+const P = new Float64Array(NB), Q = new Float64Array(NB);
+function build() {
+  let seed = 1; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const tD = Math.tan(Math.acos(PFD)), tN = Math.tan(Math.acos(0.70));
+  let smax = 0;
+  for (let b = 0; b < NB; b++) {
+    const h = (b % 96) / 4;
+    P[b] = work(b) ? (meal(h) ? 0.6 : 1) * (0.88 + 0.12 * rnd()) : 0.25 * (0.9 + 0.1 * rnd());
+    Q[b] = P[b] * (work(b) ? tD : tN);
+    smax = Math.max(smax, Math.hypot(P[b], Q[b]));
+  }
+  const k = KVA / smax;
+  for (let b = 0; b < NB; b++) { P[b] *= k; Q[b] *= k; }
+  // pleine échelle : la première valeur ronde qui dépasse la pointe d'au moins 5 % (au plus 6 000 kVA)
+  VMAX = [300, 600, 1200, 1800, 3000, 6000].find(v => v >= 1.05 * KVA - 1e-9) || 6000;
+}
+build();
+
+/* animation: time t in periods (fractional) */
+let t = 0, running = false, Ebase = 0, Enow = 0;   // Ebase: register reading at the start of the month
+const RATE = [1 / 900, 60 / 900, 4, 48, 96];   // periods per second: real time; 1 s = 1 min; 1 s = 1 h; 1 s = 12 h; 1 s = 1 day
+function dial(id, needle, bead, color) {
+  const c = $(id), g = c.getContext("2d"), cx = 90, cy = 92, r = 70;
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(cx, cy, r + 6, 0, 2 * Math.PI); g.fill();
+  const ang = v => Math.PI * 0.75 + Math.min(1, Math.max(0, v / VMAX)) * Math.PI * 1.5;
+  g.strokeStyle = "#333"; g.fillStyle = "#333"; g.font = "11px Arial"; g.textAlign = "center";
+  // 10 divisions entre deux valeurs indiquées : petit trait à chaque division, trait moyen à la 5e
+  g.lineWidth = 0.8;
+  for (let j = 1; j < 60; j++) {
+    if (j % 10 === 0) continue;
+    const a = ang(VMAX / 60 * j), l = j % 5 === 0 ? 6 : 3.5;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - l), cy + Math.sin(a) * (r - l)); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke();
+  }
+  g.lineWidth = 1.5;
+  for (let i = 0; i <= 6; i++) {
+    const a = ang(VMAX / 6 * i);
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 9), cy + Math.sin(a) * (r - 9)); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke();
+    g.fillText(fmt(VMAX / 6 * i), cx + Math.cos(a) * (r - 20), cy + Math.sin(a) * (r - 20) + 4);
+  }
+  g.lineWidth = 1;
+  // l'aiguille de couleur va jusqu'au bord ; la lancette rouge et sa boulette restent avant les chiffres
+  const hand = (v, col, w, ball) => {
+    const a = ang(v), B = r - 42;
+    let L2 = r - 4;
+    if (ball) {   // la lancette rouge s'arrête 2 px avant la boîte du chiffre qu'elle croise ; entre deux chiffres, elle va jusqu'aux traits
+      L2 = r - 14;
+      const ux = Math.cos(a), uy = Math.sin(a);
+      for (let i = 0; i <= 6; i++) {
+        const al = ang(VMAX / 6 * i), bx = Math.cos(al) * (r - 20), by = Math.sin(al) * (r - 20);   // centre du chiffre
+        const hw = g.measureText(fmt(VMAX / 6 * i)).width / 2 + 1, hh = 6;
+        // intersection du rayon avec la boîte du chiffre (méthode des « dalles »)
+        let t0 = 0, t1 = Infinity, hit = true;
+        for (const [u, lo, hi] of [[ux, bx - hw, bx + hw], [uy, by - hh, by + hh]]) {
+          if (Math.abs(u) < 1e-9) { if (lo > 0 || hi < 0) hit = false; }
+          else { let ta = lo / u, tb = hi / u; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
+        }
+        if (hit && t0 <= t1) L2 = Math.min(L2, t0 - 2);
+      }
+      L2 = Math.max(L2, B + 4);
+    } g.strokeStyle = col; g.lineWidth = w;   // B : boulette ; la lancette rouge s'arrête avant les chiffres
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2); g.stroke(); g.lineWidth = 1;
+    if (ball) { g.fillStyle = col; g.beginPath(); g.arc(cx + Math.cos(a) * B, cy + Math.sin(a) * B, 5, 0, 2 * Math.PI); g.fill(); }
+  };
+  hand(bead, "#b3261e", 2, true); hand(needle, color, 3, false);
+  g.fillStyle = "#222"; g.beginPath(); g.arc(cx, cy, 5, 0, 2 * Math.PI); g.fill();
+}
+const NW = 10;   // 10 roues : jusqu'à 9 999 999 999 kWh
+function buildDrum() {
+  let h = "";
+  for (let i = 0; i < NW; i++) {
+    let strip = ""; for (let d = 0; d <= 10; d++) strip += `<div>${d % 10}</div>`;
+    h += `<div class="wheel${i === NW - 1 ? " last" : ""}"><div class="strip" id="w${i}">${strip}</div></div>`;
+  }
+  $("wheels").innerHTML = h;
+}
+function drum(kwh) {   // odometer: each wheel turns over when the wheel to its right passes from 9 to 0
+  kwh = Math.min(kwh, 9999999999.999);
+  kwh = Math.floor(kwh); let carry = 0;   // whole kWh: the drum shows the same reading as the table
+  for (let i = NW - 1; i >= 0; i--) {
+    const place = Math.pow(10, NW - 1 - i), digit = Math.floor(kwh / place) % 10;
+    const pos = digit + (i === NW - 1 ? carry : carry);
+    $("w" + i).style.top = (-pos * 34) + "px";
+    carry = (digit === 9) ? carry : 0;   // the next wheel turns only while this one goes from 9 to 0
+  }
+}
+// courbes : puissances moyennes de chaque période (P, Q, S), jusqu'à l'instant t
+function drawCurves() {
+  const c = $("gC"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1, cw = Math.max(260, c.clientWidth || 560);
+  const tw = Math.round(cw * dpr), th = Math.round(cw * (cw < 480 ? 0.72 : 0.5) * dpr);
+  if (c.width !== tw || c.height !== th) { c.width = tw; c.height = th; }
+  const u = dpr, W = c.width, H = c.height, L0 = 58 * u, R0 = 18 * u, T0 = 8 * u, B0 = 34 * u;
+  const sp = +$("s_speed").value, mode = +$("s_win").value || (sp <= 2 ? 1 : sp === 3 ? 2 : 3);
+  const span = mode === 1 ? 96 : mode === 2 ? 672 : NB, tt = Math.min(t, NB - 1e-9);
+  const w0 = mode === 3 ? 0 : Math.floor(tt / span) * span, w1 = Math.min(NB, w0 + span);
+  const X = b => L0 + (b - w0) / (w1 - w0) * (W - L0 - R0), Y = v => T0 + (1 - Math.min(1, v / VMAX)) * (H - T0 - B0);
+  g.clearRect(0, 0, W, H); g.font = `${12 * u}px Arial`; g.lineWidth = u;
+  for (let i = 0; i <= 6; i++) {   // grille horizontale, mêmes graduations que les cadrans
+    const v = VMAX / 6 * i; g.strokeStyle = "#e3e8ef"; g.beginPath(); g.moveTo(L0, Y(v)); g.lineTo(W - R0, Y(v)); g.stroke();
+    g.fillStyle = "#444"; g.textAlign = "right"; g.fillText(fmt(v), L0 - 5 * u, Y(v) + 4 * u);
+  }
+  g.textAlign = "center";
+  const narrow = cw < 480, step = mode === 1 ? (narrow ? 24 : 12) : mode === 2 ? 96 : 96 * (narrow ? 10 : 5);   // heures, jours ou groupes de jours
+  for (let b = w0; b <= w1; b += step) {
+    g.strokeStyle = "#e3e8ef"; g.beginPath(); g.moveTo(X(b), T0); g.lineTo(X(b), H - B0); g.stroke();
+    let lab;
+    if (mode === 1) lab = ((b - w0) / 4) + " " + L.cH;
+    else if (mode === 2) lab = b < w1 ? (narrow ? L.days[Math.floor(b / 96) % 7].slice(0, 3) + "." : L.days[Math.floor(b / 96) % 7]) : "";
+    else lab = L.cD + " " + (b / 96 + 1);
+    if (lab && (mode !== 3 || b < NB)) g.fillText(lab, mode === 2 ? X(b + 48) : X(b), H - B0 + 15 * u);
+  }
+  g.save(); g.translate(12 * u, T0 + (H - T0 - B0) / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillStyle = "#444"; g.fillText("kVA, kW, kvar", 0, 0); g.restore();
+  if (mode === 1) { g.textAlign = "left"; g.fillText(`${L.day} ${Math.floor(w0 / 96) + 1} — ${L.days[Math.floor(w0 / 96) % 7]}`, L0, H - 4 * u); }
+  const series = [[b => Math.hypot(P[b], Q[b]), "#1e7b34"], [b => P[b], "#1f5fbf"], [b => Q[b], "#c8640a"]];
+  for (const [fv, col] of series) {
+    g.strokeStyle = col; g.lineWidth = 2 * u; g.beginPath(); let first = true;
+    for (let b = w0; b < w1 && b < tt; b++) {
+      const v = fv(b), xe = X(Math.min(b + 1, tt));
+      if (first) { g.moveTo(X(b), Y(v)); first = false; } else g.lineTo(X(b), Y(v));
+      g.lineTo(xe, Y(v));
+    }
+    g.stroke();
+  }
+  g.strokeStyle = "#888"; g.lineWidth = u; g.strokeRect(L0, T0, W - L0 - R0, H - T0 - B0);
+}
+function render() {
+  const done = Math.min(NB, Math.floor(t)), cur = Math.min(done, NB - 1), frac = done >= NB ? 0 : t - done;
+  let mP = 0, mQ = 0, mS = 0, E = 0;
+  for (let b = 0; b < done; b++) { mP = Math.max(mP, P[b]); mQ = Math.max(mQ, Q[b]); mS = Math.max(mS, Math.hypot(P[b], Q[b])); E += P[b] / 4; }
+  E += P[cur] * frac / 4;   // kWh = kW × 0.25 h per period
+  Enow = E; drum(Ebase + E);
+  // the coloured needle pushes the bead: the bead never falls below the needle
+  const nS = Math.hypot(P[cur], Q[cur]) * frac, nP = P[cur] * frac, nQ = Q[cur] * frac;
+  mS = Math.max(mS, nS); mP = Math.max(mP, nP); mQ = Math.max(mQ, nQ);
+  dial("gS", nS, mS, "#1e7b34");
+  dial("gP", nP, mP, "#1f5fbf");
+  dial("gQ", nQ, mQ, "#c8640a");
+  drawCurves();
+  if (done >= NB) $("clock").textContent = L.end;
+  else { const d = Math.floor(t / 96), m = Math.floor((t % 96) * 15);
+    const sec = Math.floor((t % 96) * 900) % 60;
+    $("clock").textContent = `${L.day} ${d + 1} — ${L.days[d % 7]} ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:${String(sec).padStart(2, "0")}`; }
+  const r2 = R2c;
+  const kWh = Math.floor(Math.min(Ebase + E, 9999999999.999)) - Math.floor(Ebase);   // comme sur le tambour : lecture actuelle − lecture du début du mois
+  $("tab").innerHTML =
+    `<tr><td class="S">${L.rows[0]}</td><td class="num S">${fmt(mS, 2)} kVA</td></tr>` +
+    `<tr><td class="P">${L.rows[1]}</td><td class="num P">${fmt(mP, 2)} kW</td></tr>` +
+    `<tr><td><b>${L.rows[2]}</b></td><td class="num"><b>${mS > 0 ? fmt(r2(mP) / r2(mS), 3) : "—"}</b></td></tr>` +
+    `<tr><td>${L.rows[3]}</td><td class="num">${fmt(kWh)} kWh</td></tr>`;
+  const S2 = r2(mS), P2 = r2(mP), s90 = r2(0.9 * S2), billed = Math.max(P2, s90);
+  const dem = r2(billed * 18.242), en = r2(Math.min(kWh, 210000) * 0.06292) + r2(Math.max(0, kWh - 210000) * 0.04666);
+  const money = v => LANG === "fr" ? fmt(v, 2) + " $" : "$" + fmt(v, 2);
+  $("inv").innerHTML = [[L.inv[0], fmt(s90, 2) + " kW"], [L.inv[1], fmt(billed, 2) + " kW"], [L.inv[2], money(dem)], [L.inv[3], money(en)], [`<b>${L.inv[4]}</b>`, `<b>${money(r2(dem + en))}</b>`]]
+    .map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td></tr>`).join("");
+  $("t_inv").textContent = L.invT + (done >= NB ? "" : L.invRun);
+  const pe = $("pen");
+  if (done >= NB && mS > 0) {
+    const pf = fmt(r2(mP) / r2(mS), 3);
+    if (billed > P2) { pe.className = "pen"; pe.innerHTML = L.pen(fmt(billed, 2), fmt(P2, 2), pf, money(r2((billed - P2) * 18.242))); }
+    else { pe.className = "pen ok"; pe.innerHTML = L.penNone(pf); }
+    pe.style.display = "block";
+  } else pe.style.display = "none";
+}
+let last = 0;
+function loop(ts) {
+  if (running) {
+    const dt = Math.min(0.1, (ts - (last || ts)) / 1000);
+    t += dt * RATE[+$("s_speed").value];   // t is in 15-minute periods
+    if (t >= NB) { t = NB; running = false; $("b_run").textContent = L.run; }
+    render();
+  }
+  last = ts; requestAnimationFrame(loop);
+}
+buildDrum(); $("t_reg").textContent = L.reg;
+document.title = L.title; $("t_title").textContent = L.title; $("t_inv").textContent = L.invT; $("t_sub").textContent = L.sub; $("t_scope").innerHTML = L.scope;
+$("t_does").textContent = L.doesT; $("t_dont").textContent = L.dontT;
+$("does").innerHTML = L.does.map(s => `<li>${s}</li>`).join(""); $("dont").innerHTML = L.dont.map(s => `<li>${s}</li>`).join("");
+$("t_refs").textContent = L.refsT;
+$("refs").innerHTML = L.refs.map(r => `<li>${r[0]}<br><a href="${r[1]}" target="_blank" rel="noopener">${r[1]}</a></li>`).join("");
+$("foot").innerHTML = L.foot;
+$("b_run").textContent = L.run; $("b_reset").textContent = L.reset;
+$("t_speed").textContent = L.speed;
+$("c_title").textContent = L.cT; $("c_winl").textContent = L.cWin; $("c_note").textContent = L.cNote;
+$("s_win").innerHTML = L.cWo.map((v, i) => `<option value="${i}">${v}</option>`).join("");
+$("s_win").onchange = render; $("s_speed").addEventListener("change", render);
+$("s_speed").innerHTML = L.speeds.map((v, i) => `<option value="${i}"${i === 1 ? " selected" : ""}>${v}</option>`).join("");
+$("b_run").onclick = () => { if (t >= NB) { Ebase += Enow; t = 0; } running = !running; $("b_run").textContent = running ? L.pause : L.run; };
+$("b_reset").onclick = () => { Ebase += Enow; t = 0; running = false; $("b_run").textContent = L.run; render(); };
+window.addEventListener("resize", render);
+render(); requestAnimationFrame(loop);
+
+/* ---- calculer une facture : exemples du cours et votre usine ---- */
+const EX = [[571.4, 400], [312.5, 250], [540, 500], [560, 420], [360, 300], [250, 195], [1000, 780], [null, null]];   // [S max (kVA), P max (kW)] de chaque exemple
+let exSel = 5;
+const R2 = R2c;
+const MON = v => LANG === "fr" ? fmt(v, 2) + " $" : "$" + fmt(v, 2);
+// Lecture d'un nombre tapé à la française (1 000 ou 571,4) ou à l'anglaise (1,000 ou 571.4)
+function num(raw) {
+  let s = raw.replace(/[\s\u00a0\u202f]/g, "");
+  if (s === "") return null;
+  if (LANG === "fr") s = s.replace(",", ".");
+  else s = s.replace(/,(?=\d{3}(\D|$))/g, "");
+  return /^\d+(\.\d+)?$|^\d*\.\d+$/.test(s) ? parseFloat(s) : NaN;
+}
+const disp = v => LANG === "fr" ? String(v).replace(".", ",") : String(v);
+function bill() {
+  const S = num($("iS").value), P = num($("iP").value);
+  const pe = $("fpen");
+  if ([S, P].some(v => Number.isNaN(v))) { $("ftab").innerHTML = `<tr><td class="ferr">${L.fNum}</td></tr>`; pe.style.display = "none"; return; }
+  if (S === null || P === null) { $("ftab").innerHTML = ""; pe.style.display = "none"; return; }
+  if (!(S > 0) || !(P > 0)) { $("ftab").innerHTML = `<tr><td class="ferr">${L.fZero}</td></tr>`; pe.style.display = "none"; return; }
+  if (P > S) { $("ftab").innerHTML = `<tr><td class="ferr">${L.fErr}</td></tr>`; pe.style.display = "none"; return; }
+  const s90 = R2(0.9 * S), billed = Math.max(R2(P), s90), dem = R2(billed * 18.242);
+  if (billed < 50) { $("ftab").innerHTML = `<tr><td class="ferr">${L.fMin}</td></tr>`; pe.style.display = "none"; return; }
+  if (billed >= 5000) { $("ftab").innerHTML = `<tr><td class="ferr">${L.fBig}</td></tr>`; pe.style.display = "none"; return; }
+  setPlant(S, P / S);
+  const rows = [[`<b>${L.fRows[0]}</b>`, `<b>${fmt(R2(P) / R2(S), 3)}</b>`], [L.fRows[2], fmt(billed, 2) + " kW"], [L.fRows[3], MON(dem)]];
+  $("ftab").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td></tr>`).join("");
+  // la note rouge (ou verte) de la pénalité n'apparaît qu'une fois : sous la facture du compteur, à la fin du mois
+  pe.style.display = "none";
+}
+// le compteur simule l'usine choisie : même profil, nouvelle échelle ; nouveau mois
+function setPlant(S, pf, force) {
+  if (!force && Math.abs(S - KVA) < 1e-9 && Math.abs(pf - PFD) < 1e-9) return;
+  KVA = S; PFD = pf; build();
+  Ebase = 0; Enow = 0; t = 0; running = false; $("b_run").textContent = L.run; render(); showPlant();
+}
+function showPlant() { $("plant").textContent = L.plant(fmt(KVA, 2), fmt(PFD, 3), fmt(VMAX), L.plantH[SHIFT - 1], WEEKEND, L.meals[SHIFT - 1]); }
+function setSchedule() { SHIFT = +$("iH").value; WEEKEND = $("iW").checked; setPlant(KVA, PFD, true); }
+function pick(k) {
+  exSel = k;
+  // les exemples du cours : 1 quart, du lundi au vendredi ; « Votre usine » garde l'horaire choisi
+  if (k < 7 && (SHIFT !== 1 || WEEKEND)) { $("iH").value = "1"; $("iW").checked = false; SHIFT = 1; WEEKEND = false; KVA = -1; }
+  [...$("fb").children].forEach((b, i) => b.classList.toggle("on", i === k));
+  const d = EX[k];
+  $("iS").value = d[0] === null ? "" : disp(d[0]); $("iP").value = d[1] === null ? "" : disp(d[1]);
+  $("fsrc").textContent = L.fSrc[k];
+  bill();
+  if (k === 7) $("iS").focus();
+}
+$("t_f").textContent = L.fT; $("t_fintro").textContent = L.fIntro;
+["l0", "l1"].forEach((id, i) => $(id).textContent = L.fIn[i]);
+$("l3").textContent = L.fH; $("l4").textContent = L.fW;
+$("iH").innerHTML = L.fHo.map((v, i) => `<option value="${i + 1}">${v}</option>`).join("");
+$("iH").onchange = setSchedule; $("iW").onchange = setSchedule;
+$("fb").innerHTML = L.fBtn.map((t, i) => `<button class="${i === 7 ? "own" : ""}">${t}</button>`).join("");
+[...$("fb").children].forEach((b, i) => b.onclick = () => pick(i));
+["iS", "iP"].forEach(id => $(id).oninput = bill);
+pick(5); showPlant();
+</script>
+</body>
+</html>
